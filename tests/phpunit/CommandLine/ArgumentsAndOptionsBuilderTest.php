@@ -35,6 +35,7 @@
 namespace Infection\Tests\TestFramework\PhpSpec\CommandLine;
 
 use Infection\TestFramework\PhpSpec\CommandLine\ArgumentsAndOptionsBuilder;
+use Infection\TestFramework\PhpSpec\Config\RunConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -57,7 +58,7 @@ final class ArgumentsAndOptionsBuilderTest extends TestCase
                 '--verbose',
                 '--debug',
             ],
-            $builder->build($configPath, '--verbose --debug'),
+            $builder->build(new RunConfig($configPath), '--verbose --debug'),
         );
     }
 
@@ -75,7 +76,32 @@ final class ArgumentsAndOptionsBuilderTest extends TestCase
                 '--format=tap',
                 '--stop-on-failure',
             ],
-            $builder->build($configPath, ''),
+            $builder->build(new RunConfig($configPath), ''),
+        );
+    }
+
+    public function test_it_places_the_options_of_the_run_before_the_extra_ones(): void
+    {
+        $builder = new ArgumentsAndOptionsBuilder();
+
+        $this->assertSame(
+            [
+                'run',
+                '--config',
+                '/config/path',
+                '--no-ansi',
+                '--format=tap',
+                '--stop-on-failure',
+                '--bootstrap=/path/with a space/bootstrap.php',
+                '--verbose',
+            ],
+            $builder->build(
+                new RunConfig(
+                    '/config/path',
+                    ['--bootstrap=/path/with a space/bootstrap.php'],
+                ),
+                '--verbose',
+            ),
         );
     }
 }

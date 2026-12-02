@@ -21,10 +21,28 @@
                 "Infection\\TestFramework\\PhpSpec\\Version\\ProcessVersionProvider::get",
             ]
         },
+        "DecrementInteger": {
+            "ignore": [
+                // How much of a document is read at once does not change what is read from it.
+                "Infection\\TestFramework\\PhpSpec\\Coverage\\JsonScanner::__construct"
+            ]
+        },
+        "FalseValue": {
+            "ignore": [
+                // Letting go of a value once it has been read only saves memory.
+                "Infection\\TestFramework\\PhpSpec\\Coverage\\JsonScanner::readValue"
+            ]
+        },
         "IfNegation": {
             "ignore": [
                 // TODO: fix this one
                 "Infection\\TestFramework\\PhpSpec\\Config\\MutationConfigBuilder::getInterceptorFileContent"
+            ]
+        },
+        "IncrementInteger": {
+            "ignore": [
+                // How much of a document is read at once does not change what is read from it.
+                "Infection\\TestFramework\\PhpSpec\\Coverage\\JsonScanner::__construct"
             ]
         },
         "Ternary": {

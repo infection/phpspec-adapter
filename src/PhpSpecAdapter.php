@@ -39,6 +39,7 @@ use Infection\TestFramework\PhpSpec\CommandLine\ArgumentsAndOptionsBuilder;
 use Infection\TestFramework\PhpSpec\CommandLine\CommandLineBuilder;
 use Infection\TestFramework\PhpSpec\Config\InitialConfigBuilder;
 use Infection\TestFramework\PhpSpec\Config\MutationConfigBuilder;
+use Infection\TestFramework\PhpSpec\Config\RunConfig;
 use Infection\TestFramework\PhpSpec\Throwable\NoCodeCoverageConfigured;
 use Infection\TestFramework\PhpSpec\Throwable\UnrecognisableConfiguration;
 use Infection\TestFramework\PhpSpec\Version\VersionProvider;
@@ -121,7 +122,7 @@ final readonly class PhpSpecAdapter implements TestFrameworkAdapter
      * @throws NoCodeCoverageConfigured
      * @throws UnrecognisableConfiguration
      */
-    private function buildInitialConfigFile(): string
+    private function buildInitialConfigFile(): RunConfig
     {
         return $this->initialConfigBuilder->build($this->getVersion());
     }
@@ -136,7 +137,7 @@ final readonly class PhpSpecAdapter implements TestFrameworkAdapter
         string $mutantFilePath,
         string $mutationHash,
         string $mutationOriginalFilePath,
-    ): string {
+    ): RunConfig {
         return $this->mutationConfigBuilder->build(
             $tests,
             $mutantFilePath,
@@ -152,12 +153,12 @@ final readonly class PhpSpecAdapter implements TestFrameworkAdapter
      * @return string[]
      */
     private function getCommandLine(
-        string $configPath,
+        RunConfig $config,
         string $extraOptions,
         array $phpExtraArgs,
     ): array {
         $frameworkArgs = $this->argumentsAndOptionsBuilder->build(
-            $configPath,
+            $config,
             $extraOptions,
         );
 

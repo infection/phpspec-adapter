@@ -36,6 +36,7 @@ namespace Infection\TestFramework\PhpSpec\Config;
 use Infection\TestFramework\PhpSpec\Throwable\NoCodeCoverageConfigured;
 use Infection\TestFramework\PhpSpec\Throwable\UnrecognisableConfiguration;
 use Symfony\Component\Filesystem\Filesystem;
+use function version_compare;
 
 /**
  * @phpstan-import-type DecodedPhpSpecConfig from PhpSpecConfigurationBuilder
@@ -53,6 +54,7 @@ readonly class InitialConfigBuilder
         private string $coverageDirectoryPath,
         private array $originalPhpSpecConfigDecodedContents,
         private bool $skipCoverage,
+        private CoverageAutoloadTemplate $coverageAutoloadTemplate,
         private Filesystem $filesystem,
     ) {
     }
@@ -61,25 +63,7 @@ readonly class InitialConfigBuilder
      * @throws NoCodeCoverageConfigured
      * @throws UnrecognisableConfiguration
      */
-    public function build(string $version): string
-    {
-        $this->filesystem->dumpFile(
-            $this->getInitialRunPhpSpecPath(),
-            $this->getInitialRunPhpSpecConfig($version),
-        );
-
-        return $this->getInitialRunPhpSpecPath();
-    }
-
-    private function getInitialRunPhpSpecPath(): string
-    {
-        return $this->tmpDirectory . '/phpspecConfiguration.initial.infection.yml';
-    }
-
-    /**
-     * @throws UnrecognisableConfiguration
-     */
-    private function getInitialRunPhpSpecConfig(string $version): string
+    public function build(string $version): RunConfig
     {
         try {
             $configuration = PhpSpecConfigurationBuilder::create(
@@ -90,12 +74,60 @@ readonly class InitialConfigBuilder
             throw $exception->enrichWithVersion($version);
         }
 
+        $options = [];
+
         if ($this->skipCoverage) {
             $configuration->removeCoverageExtension();
+        } elseif (self::reportsItsCoverageInJson($version)) {
+            $this->filesystem->dumpFile(
+                $this->getCoverageAutoloadPath(),
+                $this->coverageAutoloadTemplate->build(
+                    $this->getJsonCoverageReportPath(),
+                    $this->coverageDirectoryPath,
+                ),
+            );
+
+            $configuration->setBootstrap($this->getCoverageAutoloadPath());
+            $options[] = '--coverage-json=' . $this->getJsonCoverageReportPath();
         } else {
             $configuration->configureXmlCoverageReportIfNecessary();
         }
 
-        return $configuration->getYaml();
+        $this->filesystem->dumpFile(
+            $this->getInitialRunPhpSpecPath(),
+            $configuration->getYaml(),
+        );
+
+        return new RunConfig(
+            $this->getInitialRunPhpSpecPath(),
+            $options,
+        );
+    }
+
+    /**
+     * PhpSpec 9 has no code coverage extension: it reports its coverage itself,
+     * in JSON.
+     */
+    private static function reportsItsCoverageInJson(string $version): bool
+    {
+        return version_compare($version, '9', '>=');
+    }
+
+    private function getInitialRunPhpSpecPath(): string
+    {
+        return $this->tmpDirectory . '/phpspecConfiguration.initial.infection.yml';
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function getCoverageAutoloadPath(): string
+    {
+        return $this->tmpDirectory . '/coverage.phpspec.autoload.initial.infection.php';
+    }
+
+    private function getJsonCoverageReportPath(): string
+    {
+        return $this->tmpDirectory . '/phpspec-coverage.json';
     }
 }

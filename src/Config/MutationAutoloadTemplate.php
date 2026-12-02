@@ -33,14 +33,10 @@
 
 namespace Infection\TestFramework\PhpSpec\Config;
 
-use function array_key_exists;
 use function assert;
 use Infection\StreamWrapper\IncludeInterceptor;
 use function is_string;
-use Phar;
 use function sprintf;
-use function str_replace;
-use function str_starts_with;
 use function strstr;
 
 /**
@@ -73,17 +69,13 @@ final readonly class MutationAutoloadTemplate
         string $projectDirectory,
         array $phpSpecConfig,
     ): self {
-        $originalBootstrap = self::getOriginalBootstrapFilePath(
+        $autoloadPlaceholder = BootstrapPreamble::getRequireOriginalBootstrap(
             $projectDirectory,
             $phpSpecConfig,
         );
-
-        $autoloadPlaceholder = $originalBootstrap !== null
-            ? "require_once '{$originalBootstrap}';"
-            : '';
         $interceptorPath = IncludeInterceptor::LOCATION;
 
-        $infectionPhar = self::getLoadInfectionPhar();
+        $infectionPhar = BootstrapPreamble::getLoadInfectionPhar();
         $interceptorNamespacePrefix = self::getInterceptorNamespacePrefix();
 
         return new self(
@@ -108,22 +100,6 @@ final readonly class MutationAutoloadTemplate
         );
     }
 
-    /**
-     * @param array<string, mixed> $parsedYaml
-     */
-    private static function getOriginalBootstrapFilePath(
-        string $projectDirectory,
-        array $parsedYaml,
-    ): ?string {
-        return array_key_exists('bootstrap', $parsedYaml)
-            ? sprintf(
-                '%s/%s',
-                $projectDirectory,
-                $parsedYaml['bootstrap'],
-            )
-            : null;
-    }
-
     private function getInterceptorFileContent(
         string $originalFilePath,
         string $mutantFilePath,
@@ -137,23 +113,6 @@ final readonly class MutationAutoloadTemplate
             IncludeInterceptor::intercept('{$originalFilePath}', '{$mutantFilePath}');
             IncludeInterceptor::enable();
             CONTENT;
-    }
-
-    private static function getLoadInfectionPhar(): string
-    {
-        if (str_starts_with(__FILE__, 'phar:')) {
-            return sprintf(
-                '\Phar::loadPhar("%s", "%s");',
-                str_replace(
-                    'phar://',
-                    '',
-                    Phar::running(true),
-                ),
-                'infection.phar',
-            );
-        }
-
-        return '';
     }
 
     private static function getInterceptorNamespacePrefix(): string

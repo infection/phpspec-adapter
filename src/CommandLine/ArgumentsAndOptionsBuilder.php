@@ -36,6 +36,7 @@ namespace Infection\TestFramework\PhpSpec\CommandLine;
 use function array_filter;
 use function array_merge;
 use function explode;
+use Infection\TestFramework\PhpSpec\Config\RunConfig;
 
 /**
  * @internal
@@ -45,17 +46,18 @@ final class ArgumentsAndOptionsBuilder
     /**
      * @return string[]
      */
-    public function build(string $configPath, string $extraOptions): array
+    public function build(RunConfig $config, string $extraOptions): array
     {
         $options = array_merge(
             [
                 'run',
                 '--config',
-                $configPath,
+                $config->path,
                 '--no-ansi',
                 '--format=tap',
                 '--stop-on-failure',
             ],
+            $config->options,
             explode(' ', $extraOptions),
         );
 

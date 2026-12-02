@@ -38,6 +38,7 @@ use Infection\AbstractTestFramework\TestFrameworkAdapter;
 use Infection\AbstractTestFramework\TestFrameworkAdapterFactory;
 use Infection\TestFramework\PhpSpec\CommandLine\ArgumentsAndOptionsBuilder;
 use Infection\TestFramework\PhpSpec\CommandLine\CommandLineBuilder;
+use Infection\TestFramework\PhpSpec\Config\CoverageAutoloadTemplate;
 use Infection\TestFramework\PhpSpec\Config\InitialConfigBuilder;
 use Infection\TestFramework\PhpSpec\Config\MutationAutoloadTemplate;
 use Infection\TestFramework\PhpSpec\Config\MutationConfigBuilder;
@@ -86,6 +87,10 @@ final readonly class PhpSpecAdapterFactory implements TestFrameworkAdapterFactor
                 $coverageDirectoryPath,
                 $phpSpecConfigDecodedContents,
                 $skipCoverage,
+                CoverageAutoloadTemplate::create(
+                    $projectDirectory,
+                    $phpSpecConfigDecodedContents,
+                ),
                 $filesystem,
             ),
             new MutationConfigBuilder(
