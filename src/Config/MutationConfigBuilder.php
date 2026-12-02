@@ -33,10 +33,15 @@
 
 namespace Infection\TestFramework\PhpSpec\Config;
 
+use function array_map;
+use function array_unique;
+use function explode;
+use function implode;
 use Infection\AbstractTestFramework\Coverage\TestLocation;
 use Infection\TestFramework\PhpSpec\Throwable\UnrecognisableConfiguration;
 use function sprintf;
 use Symfony\Component\Filesystem\Filesystem;
+use function version_compare;
 
 /**
  * @phpstan-import-type DecodedPhpSpecConfig from PhpSpecConfigurationBuilder
@@ -68,7 +73,7 @@ readonly class MutationConfigBuilder
         string $mutationHash,
         string $mutationOriginalFilePath,
         string $version,
-    ): string {
+    ): RunConfig {
         $mutationAutoloadPath = $this->getMutationAutoloadPath($mutationHash);
         $mutationPhpSpecConfigPath = $this->getMutationPhpSpecConfigPath($mutationHash);
         // Note: do not inline this as it may throw! We do not want to dump files before this.
@@ -89,7 +94,52 @@ readonly class MutationConfigBuilder
             $mutationPhpSpecConfig,
         );
 
-        return $mutationPhpSpecConfigPath;
+        $options = [];
+
+        if ($tests !== [] && self::readsThePathsToRunFromAFile($version)) {
+            $pathsFilePath = $this->getPathsFilePath($mutationHash);
+
+            $this->filesystem->dumpFile(
+                $pathsFilePath,
+                implode("\n", self::getSpecPaths($tests)) . "\n",
+            );
+
+            $options[] = '--paths-from=' . $pathsFilePath;
+        }
+
+        return new RunConfig($mutationPhpSpecConfigPath, $options);
+    }
+
+    /**
+     * PhpSpec 9 names each test after the spec or feature file it is in.
+     */
+    private static function readsThePathsToRunFromAFile(string $version): bool
+    {
+        return version_compare($version, '9', '>=');
+    }
+
+    /**
+     * @param TestLocation[] $tests
+     *
+     * @return string[]
+     */
+    private static function getSpecPaths(array $tests): array
+    {
+        return array_unique(
+            array_map(
+                static fn (TestLocation $test): string => explode('::', $test->getMethod())[0],
+                $tests,
+            ),
+        );
+    }
+
+    private function getPathsFilePath(string $mutationHash): string
+    {
+        return sprintf(
+            '%s/phpspecPaths.%s.infection.txt',
+            $this->tmpDirectory,
+            $mutationHash,
+        );
     }
 
     /**

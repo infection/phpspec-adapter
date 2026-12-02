@@ -36,6 +36,15 @@ Infection configuration file `infection.json5.dist`.
 
 For more information on configuring Infection, see the [Infection documentation][infection-configuration-docs].
 
+### Code coverage
+
+Infection needs to know which specs run each line of your code. Either way, a coverage driver (PCOV or Xdebug) must be
+available.
+
+- **PHPSpec 9** reports its coverage itself: there is nothing to install or to configure.
+- **PHPSpec 7 and 8** need a code coverage extension configured in `phpspec.yml`, such as
+  [`friends-of-phpspec/phpspec-code-coverage`][phpspec-code-coverage].
+
 ## Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](.github/CONTRIBUTING.md) for details.
@@ -49,3 +58,4 @@ This project is licensed under the BSD 3-Clause License. See the [LICENSE](LICEN
 [infection-configuration-docs]: https://infection.github.io/guide/usage.html#Configuration
 [infection/extension-installer]: https://packagist.org/packages/infection/extension-installer
 [PHPSpec]: https://packagist.org/packages/phpspec/phpspec
+[phpspec-code-coverage]: https://packagist.org/packages/friends-of-phpspec/phpspec-code-coverage

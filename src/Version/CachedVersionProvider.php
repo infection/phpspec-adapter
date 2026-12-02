@@ -50,9 +50,7 @@ final class CachedVersionProvider implements VersionProvider
 
     public function get(): string
     {
-        if ($this->version === null) {
-            $this->version = $this->decoratedVersionProvider->get();
-        }
+        $this->version ??= $this->decoratedVersionProvider->get();
 
         return $this->version;
     }

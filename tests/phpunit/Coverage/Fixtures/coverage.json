@@ -1,0 +1,68 @@
+{
+    "version": 1,
+    "tests": {
+        "spec/Calculator.spec.php::App\\Calculator > adds two numbers": {
+            "time": 0.007558792,
+            "memory": 6009664,
+            "spec_file": "spec/Calculator.spec.php",
+            "spec_checksum": "5ad91a6ee018e5bc92657163edb77523"
+        },
+        "spec/Calculator.spec.php::App\\Calculator > adds a negative & a \"quoted\" <number>": {
+            "time": 0.000349666,
+            "memory": 6058352,
+            "spec_file": "spec/Calculator.spec.php",
+            "spec_checksum": "5ad91a6ee018e5bc92657163edb77523"
+        }
+    },
+    "sources": {
+        "src/Calculator.php": {
+            "checksum": "48a1956f97872c976b83c7a3b5cea0ba",
+            "lines": {
+                "9": [
+                    "spec/Calculator.spec.php::App\\Calculator > adds two numbers",
+                    "spec/Calculator.spec.php::App\\Calculator > adds a negative & a \"quoted\" <number>"
+                ],
+                "24": [
+                    "spec/Calculator.spec.php::App\\Calculator > adds two numbers"
+                ],
+                "32": [
+                    "spec/Calculator.spec.php::App\\Calculator > adds two numbers"
+                ]
+            },
+            "executable": [
+                9,
+                14,
+                19,
+                24,
+                26,
+                32
+            ],
+            "methods": {
+                "add": {
+                    "start": 7,
+                    "end": 10
+                },
+                "subtract": {
+                    "start": 12,
+                    "end": 20
+                },
+                "divide": {
+                    "start": 22,
+                    "end": 30
+                },
+                "one": {
+                    "start": 32,
+                    "end": 32
+                }
+            }
+        },
+        "functions.php": {
+            "checksum": "0cc175b9c0f1b6a831c399e269772661",
+            "lines": {
+                "5": [
+                    "spec/Calculator.spec.php::App\\Calculator > adds two numbers"
+                ]
+            }
+        }
+    }
+}

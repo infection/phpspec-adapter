@@ -39,6 +39,7 @@ use Infection\TestFramework\PhpSpec\CommandLine\ArgumentsAndOptionsBuilder;
 use Infection\TestFramework\PhpSpec\CommandLine\CommandLineBuilder;
 use Infection\TestFramework\PhpSpec\Config\InitialConfigBuilder;
 use Infection\TestFramework\PhpSpec\Config\MutationConfigBuilder;
+use Infection\TestFramework\PhpSpec\Config\RunConfig;
 use Infection\TestFramework\PhpSpec\PhpSpecAdapter;
 use Infection\TestFramework\PhpSpec\TapTestChecker;
 use Infection\TestFramework\PhpSpec\Version\FixedVersionProvider;
@@ -103,7 +104,7 @@ final class PhpSpecAdapterTest extends TestCase
             ->expects($this->once())
             ->method('build')
             ->with('7.2.0')
-            ->willReturn('/tmp/phpspecConfiguration.initial.infection.yml');
+            ->willReturn(new RunConfig('/tmp/phpspecConfiguration.initial.infection.yml'));
 
         $commandLineBuilderMock = $this->createMock(CommandLineBuilder::class);
 
@@ -166,7 +167,7 @@ final class PhpSpecAdapterTest extends TestCase
             ->expects($this->once())
             ->method('build')
             ->with($coverageTests, $mutatedFilePath, $mutationHash, $mutationOriginalFilePath)
-            ->willReturn($expectedMutationConfigFile);
+            ->willReturn(new RunConfig($expectedMutationConfigFile));
 
         $commandLineBuilderMock = $this->createMock(CommandLineBuilder::class);
 

@@ -34,10 +34,14 @@
 
 namespace Infection\Tests\TestFramework\PhpSpec\Config;
 
+use function array_keys;
+use Infection\AbstractTestFramework\Coverage\TestLocation;
 use Infection\TestFramework\PhpSpec\Config\MutationAutoloadTemplate;
 use Infection\TestFramework\PhpSpec\Config\MutationConfigBuilder;
+use Infection\TestFramework\PhpSpec\Config\RunConfig;
 use Infection\TestFramework\PhpSpec\Throwable\UnrecognisableConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use function preg_replace;
 use Symfony\Component\Filesystem\Filesystem;
@@ -113,7 +117,7 @@ final class MutationConfigBuilderTest extends TestCase
             $fileSystemMock,
         );
 
-        $actualPath = $builder->build(
+        $actual = $builder->build(
             [],
             self::MUTATED_FILE_PATH,
             self::MUTATION_HASH,
@@ -127,7 +131,7 @@ final class MutationConfigBuilderTest extends TestCase
             $dumpedFiles[1],
         );
 
-        $this->assertSame($expectedMutationConfigPath, $actualPath);
+        $this->assertEquals(new RunConfig($expectedMutationConfigPath), $actual);
         $this->assertSame($expectedMutationConfig, $actualMutationConfig);
     }
 
@@ -172,6 +176,118 @@ final class MutationConfigBuilderTest extends TestCase
             self::MUTATION_HASH,
             self::ORIGINAL_FILE_PATH,
             '2.0',
+        );
+    }
+
+    public function test_it_has_phpspec_9_run_only_the_specs_that_cover_the_mutation(): void
+    {
+        $dumpedFiles = [];
+
+        $actual = $this->createBuilderFor($dumpedFiles)->build(
+            [
+                TestLocation::forTestMethod('spec/App/Calculator.spec.php::Calculator > adds two numbers'),
+                TestLocation::forTestMethod('features/cart.feature::Cart > adds (1, 2)'),
+                TestLocation::forTestMethod('spec/App/Calculator.spec.php::Calculator > subtracts'),
+            ],
+            self::MUTATED_FILE_PATH,
+            self::MUTATION_HASH,
+            self::ORIGINAL_FILE_PATH,
+            '9.0.0-rc.10',
+        );
+
+        $this->assertEquals(
+            new RunConfig(
+                '/path/to/tmp/phpspecConfiguration.a1b2c3.infection.yml',
+                ['--paths-from=/path/to/tmp/phpspecPaths.a1b2c3.infection.txt'],
+            ),
+            $actual,
+        );
+        $this->assertSame(
+            [
+                '/path/to/tmp/interceptor.phpspec.autoload.a1b2c3.infection.php',
+                '/path/to/tmp/phpspecConfiguration.a1b2c3.infection.yml',
+                '/path/to/tmp/phpspecPaths.a1b2c3.infection.txt',
+            ],
+            array_keys($dumpedFiles),
+        );
+        $this->assertSame(
+            <<<'TXT'
+                spec/App/Calculator.spec.php
+                features/cart.feature
+
+                TXT,
+            $dumpedFiles['/path/to/tmp/phpspecPaths.a1b2c3.infection.txt'],
+        );
+    }
+
+    /**
+     * @param list<TestLocation> $tests
+     */
+    #[DataProvider('wholeSuiteProvider')]
+    public function test_it_has_phpspec_run_every_spec_when_it_cannot_tell_which_cover_the_mutation(
+        array $tests,
+        string $version,
+    ): void {
+        $dumpedFiles = [];
+
+        $actual = $this->createBuilderFor($dumpedFiles)->build(
+            $tests,
+            self::MUTATED_FILE_PATH,
+            self::MUTATION_HASH,
+            self::ORIGINAL_FILE_PATH,
+            $version,
+        );
+
+        $this->assertEquals(
+            new RunConfig('/path/to/tmp/phpspecConfiguration.a1b2c3.infection.yml'),
+            $actual,
+        );
+        $this->assertSame(
+            [
+                '/path/to/tmp/interceptor.phpspec.autoload.a1b2c3.infection.php',
+                '/path/to/tmp/phpspecConfiguration.a1b2c3.infection.yml',
+            ],
+            array_keys($dumpedFiles),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{list<TestLocation>, string}>
+     */
+    public static function wholeSuiteProvider(): iterable
+    {
+        yield 'PhpSpec 9 without a test that covers the mutation' => [
+            [],
+            '9.0.0',
+        ];
+
+        yield 'PhpSpec 8, which cannot read the specs to run from a file' => [
+            [TestLocation::forTestMethod('spec\\App\\CalculatorSpec::it_adds')],
+            '8.4.0',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $dumpedFiles
+     */
+    private function createBuilderFor(array &$dumpedFiles): MutationConfigBuilder
+    {
+        $phpSpecConfig = ['spec_path' => 'spec'];
+
+        $fileSystemMock = $this->createMock(Filesystem::class);
+        $fileSystemMock
+            ->method('dumpFile')
+            ->willReturnCallback(
+                static function (string $path, string $contents) use (&$dumpedFiles): void {
+                    $dumpedFiles[$path] = $contents;
+                },
+            );
+
+        return new MutationConfigBuilder(
+            '/path/to/tmp',
+            $phpSpecConfig,
+            MutationAutoloadTemplate::create('/project/dir', $phpSpecConfig),
+            $fileSystemMock,
         );
     }
 }
